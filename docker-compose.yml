@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  fastapi:
+    build: .
+    container_name: backend_starter_backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+    networks:
+      - backend-starter-net
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: backend_starter_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-backend_starter}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend-starter-net
+
+  redis:
+    image: redis:8.2
+    container_name: backend_starter_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend-starter-net
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  backend-starter-net:
+    driver: bridge
