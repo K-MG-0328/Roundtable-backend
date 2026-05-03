@@ -5,6 +5,11 @@ from urllib.parse import quote_plus
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import create_async_engine
 
+# autogenerate를 위해 도메인 ORM 모듈을 여기서 import 해 Base.metadata에 등록한다.
+# 새 도메인 추가 시 동일한 패턴으로 import 한 줄 추가:
+#   import app.domains.<domain>.infrastructure.orm.<orm_module>  # noqa: F401
+import app.domains.brainstorm.infrastructure.orm.role_response_orm  # noqa: F401
+import app.domains.brainstorm.infrastructure.orm.session_orm  # noqa: F401
 from alembic import context
 from app.infrastructure.config.settings import get_settings
 from app.infrastructure.database.database import Base
@@ -16,9 +21,6 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# autogenerate를 위해 Base.metadata 연결.
-# 도메인 ORM 모듈은 추가될 때마다 여기서 import 해 metadata에 등록한다:
-#   import app.domains.<domain>.infrastructure.orm.<orm_module>  # noqa: F401
 target_metadata = Base.metadata
 
 # 환경 변수에서 DB URL 구성
