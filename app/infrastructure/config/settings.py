@@ -32,6 +32,17 @@ class Settings(BaseSettings):
     # Logging
     log_level: str = "INFO"
 
+    # LLM Providers
+    anthropic_api_key: Optional[str] = None
+    openai_api_key: Optional[str] = None
+    google_api_key: Optional[str] = None
+    anthropic_model: str = "claude-sonnet-4-6"
+    openai_model: str = "gpt-5"
+    google_model: str = "gemini-2.0-flash"
+
+    # Brainstorm
+    brainstorm_session_ttl_hours: int = 24
+
     model_config = {
         "env_file": ".env",
         "env_file_encoding": "utf-8",
