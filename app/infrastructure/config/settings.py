@@ -36,8 +36,10 @@ class Settings(BaseSettings):
     anthropic_api_key: Optional[str] = None
     openai_api_key: Optional[str] = None
     google_api_key: Optional[str] = None
-    anthropic_model: str = "claude-sonnet-4-6"
-    openai_model: str = "gpt-5"
+    # 모델 ID는 .env로 오버라이드 가능. 기본값은 dev tier(저비용).
+    # prod tier 후보는 .env.example 주석 참고.
+    anthropic_model: str = "claude-haiku-4-5"
+    openai_model: str = "gpt-4o-mini"
     google_model: str = "gemini-2.0-flash"
 
     # Brainstorm
