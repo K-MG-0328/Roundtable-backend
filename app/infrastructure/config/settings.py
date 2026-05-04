@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     # prod tier 후보는 .env.example 주석 참고.
     anthropic_model: str = "claude-haiku-4-5"
     openai_model: str = "gpt-4o-mini"
-    google_model: str = "gemini-2.0-flash"
+    google_model: str = "gemini-2.5-flash"
 
     # Brainstorm
     brainstorm_session_ttl_hours: int = 24
