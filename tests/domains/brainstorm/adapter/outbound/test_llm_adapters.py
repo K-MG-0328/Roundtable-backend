@@ -29,32 +29,41 @@ class _FakeAnthropicNonTextBlock:
     type = "thinking"
 
 
+class _FakeAnthropicToolUseBlock:
+    type = "tool_use"
+
+    def __init__(self, name: str, input_obj: dict[str, Any]) -> None:
+        self.name = name
+        self.input = input_obj
+
+
 class _FakeAnthropicMessage:
     def __init__(self, blocks: list[Any]) -> None:
         self.content = blocks
 
 
 class _FakeAnthropicMessages:
-    def __init__(self) -> None:
+    def __init__(self, blocks: list[Any] | None = None) -> None:
         self.create_kwargs: dict[str, Any] = {}
+        self._blocks = blocks or [
+            _FakeAnthropicNonTextBlock(),
+            _FakeAnthropicToolUseBlock("respond_json", {"core_claim": "answer"}),
+        ]
 
     async def create(self, **kwargs: Any) -> _FakeAnthropicMessage:
         self.create_kwargs = kwargs
-        return _FakeAnthropicMessage(
-            [
-                _FakeAnthropicNonTextBlock(),
-                _FakeAnthropicTextBlock('{"core_claim": "answer"}'),
-            ]
-        )
+        return _FakeAnthropicMessage(self._blocks)
 
 
 class _FakeAnthropicClient:
-    def __init__(self) -> None:
-        self.messages = _FakeAnthropicMessages()
+    def __init__(self, blocks: list[Any] | None = None) -> None:
+        self.messages = _FakeAnthropicMessages(blocks)
 
 
 @pytest.mark.asyncio
-async def test_anthropic_adapter_extracts_text_blocks_only(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_anthropic_adapter_uses_tool_use_to_force_json(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     fake_client = _FakeAnthropicClient()
     monkeypatch.setattr(
         "app.domains.brainstorm.adapter.outbound.llm.anthropic_adapter.AsyncAnthropic",
@@ -65,10 +74,34 @@ async def test_anthropic_adapter_extracts_text_blocks_only(monkeypatch: pytest.M
     result = await adapter.complete_json("SYS", "USR", max_output_tokens=512)
 
     assert result == '{"core_claim": "answer"}'
-    assert fake_client.messages.create_kwargs["model"] == "claude-sonnet-4-6"
-    assert fake_client.messages.create_kwargs["max_tokens"] == 512
-    assert fake_client.messages.create_kwargs["system"] == "SYS"
-    assert fake_client.messages.create_kwargs["messages"] == [{"role": "user", "content": "USR"}]
+    kw = fake_client.messages.create_kwargs
+    assert kw["model"] == "claude-sonnet-4-6"
+    assert kw["max_tokens"] == 512
+    assert kw["system"] == "SYS"
+    assert kw["messages"] == [{"role": "user", "content": "USR"}]
+    assert kw["tool_choice"] == {"type": "tool", "name": "respond_json"}
+    assert len(kw["tools"]) == 1
+    tool = kw["tools"][0]
+    assert tool["name"] == "respond_json"
+    assert tool["input_schema"]["type"] == "object"
+    assert tool["input_schema"]["additionalProperties"] is True
+
+
+@pytest.mark.asyncio
+async def test_anthropic_adapter_falls_back_to_text_when_no_tool_use(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    blocks = [_FakeAnthropicTextBlock('{"x": 1}')]
+    fake_client = _FakeAnthropicClient(blocks=blocks)
+    monkeypatch.setattr(
+        "app.domains.brainstorm.adapter.outbound.llm.anthropic_adapter.AsyncAnthropic",
+        lambda **_: fake_client,
+    )
+
+    adapter = AnthropicAdapter(api_key="key", model="claude-test")
+    result = await adapter.complete_json("S", "U")
+
+    assert result == '{"x": 1}'
 
 
 def test_anthropic_adapter_exposes_model_id() -> None:
