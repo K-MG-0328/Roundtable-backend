@@ -203,7 +203,7 @@ class RunPipelineUseCase:
         error_message: str | None = None
         content: dict[str, object] = {}
         try:
-            text = await client.complete_json(system_prompt, user_prompt)
+            text = await client.complete_json(system_prompt, user_prompt, max_output_tokens=4096)
             content = _safe_json(text)
         except Exception as e:
             logger.exception(
