@@ -3,9 +3,9 @@ version: "3.9"
 services:
   fastapi:
     build: .
-    container_name: backend_starter_backend
+    container_name: roundtable_backend
     ports:
-      - "8000:8000"
+      - "${PORT:-8004}:${PORT:-8004}"
     env_file:
       - .env
     depends_on:
@@ -17,14 +17,14 @@ services:
 
   postgres:
     image: postgres:17-alpine
-    container_name: backend_starter_postgres
+    container_name: roundtable_postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
       POSTGRES_DB: ${POSTGRES_DB:-backend_starter}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5437}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -32,10 +32,10 @@ services:
 
   redis:
     image: redis:8.2
-    container_name: backend_starter_redis
+    container_name: roundtable_redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "${REDIS_HOST_PORT:-6383}:6379"
     volumes:
       - redis_data:/data
     networks:

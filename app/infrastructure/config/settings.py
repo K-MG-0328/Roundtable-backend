@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     env: str = "local"
     debug: bool = False
 
+    # 서비스 포트 (uvicorn 바인딩)
+    port: int = 8004
+
     # PostgreSQL
     postgres_user: str
     postgres_password: str
@@ -27,7 +30,7 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 86400
 
     # CORS
-    cors_allowed_frontend_url: str = "http://localhost:3000"
+    cors_allowed_frontend_url: str = "http://localhost:3004"
 
     # Logging
     log_level: str = "INFO"
