@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 #   import app.domains.<domain>.infrastructure.orm.<orm_module>  # noqa: F401
 import app.domains.brainstorm.infrastructure.orm.role_response_orm  # noqa: F401
 import app.domains.brainstorm.infrastructure.orm.session_orm  # noqa: F401
+import app.domains.user.infrastructure.orm.user_orm  # noqa: F401
 from alembic import context
 from app.infrastructure.config.settings import get_settings
 from app.infrastructure.database.database import Base
