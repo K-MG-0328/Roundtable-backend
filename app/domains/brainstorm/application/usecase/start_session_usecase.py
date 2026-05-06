@@ -17,7 +17,12 @@ class StartSessionUseCase:
         self._session_repo = session_repo
         self._ttl_hours = ttl_hours
 
-    async def execute(self, question: str, selected_role_ids: list[str]) -> Session:
+    async def execute(
+        self,
+        question: str,
+        selected_role_ids: list[str],
+        user_id: str | None = None,
+    ) -> Session:
         if not question.strip():
             raise AppException(400, "Question must not be empty")
 
@@ -46,5 +51,6 @@ class StartSessionUseCase:
             error_message=None,
             created_at=now,
             expires_at=now + timedelta(hours=self._ttl_hours),
+            user_id=user_id,
         )
         return await self._session_repo.save(session)

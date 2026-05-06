@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.auth.dependencies import get_current_user, get_optional_user
 from app.common.response.base_response import BaseResponse
 from app.domains.brainstorm.adapter.inbound.api.dto import (
     PersonaDTO,
@@ -11,6 +12,8 @@ from app.domains.brainstorm.adapter.inbound.api.dto import (
     ProvidersHealthDTO,
     RoleResponseDTO,
     SessionDTO,
+    SessionListResponse,
+    SessionSummaryDTO,
     StartSessionRequest,
     StartSessionResponse,
     SynthesisDTO,
@@ -26,6 +29,9 @@ from app.domains.brainstorm.application.usecase.get_session_usecase import GetSe
 from app.domains.brainstorm.application.usecase.list_personas_usecase import (
     ListPersonasUseCase,
 )
+from app.domains.brainstorm.application.usecase.list_user_sessions_usecase import (
+    ListUserSessionsUseCase,
+)
 from app.domains.brainstorm.application.usecase.run_pipeline_usecase import (
     RunPipelineUseCase,
 )
@@ -34,6 +40,7 @@ from app.domains.brainstorm.application.usecase.start_session_usecase import (
 )
 from app.domains.brainstorm.domain.entity.role_response import RoleResponse
 from app.domains.brainstorm.domain.entity.session import Session
+from app.domains.user.domain.entity.user import User
 from app.infrastructure.config.settings import Settings, get_settings
 from app.infrastructure.database.database import AsyncSessionLocal, get_db
 
@@ -102,17 +109,47 @@ async def create_session(
     background_tasks: BackgroundTasks,
     db: DbSession,
     settings: AppSettings,
+    current_user: Annotated[User | None, Depends(get_optional_user)] = None,
 ) -> BaseResponse[StartSessionResponse]:
     repo = SessionRepository(db)
     usecase = StartSessionUseCase(repo, ttl_hours=settings.brainstorm_session_ttl_hours)
     session = await usecase.execute(
         question=request.question,
         selected_role_ids=request.selected_role_ids,
+        user_id=current_user.id if current_user else None,
     )
     assert session.id is not None
 
     background_tasks.add_task(_run_pipeline_in_background, session.id, settings)
     return BaseResponse.ok(data=StartSessionResponse(session_id=session.id))
+
+
+@router.get("/sessions", response_model=BaseResponse[SessionListResponse])
+async def list_my_sessions(
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    limit: int = 20,
+    cursor: str | None = None,
+) -> BaseResponse[SessionListResponse]:
+    assert current_user.id is not None
+    repo = SessionRepository(db)
+    usecase = ListUserSessionsUseCase(repo)
+    items, next_cursor = await usecase.execute(
+        user_id=current_user.id, limit=limit, cursor=cursor
+    )
+    summaries = [
+        SessionSummaryDTO(
+            id=s.id or "",
+            question=s.question,
+            status=s.status.value,
+            created_at=s.created_at,
+            synthesis_present=s.synthesis is not None,
+        )
+        for s in items
+    ]
+    return BaseResponse.ok(
+        data=SessionListResponse(items=summaries, next_cursor=next_cursor),
+    )
 
 
 @router.get("/sessions/{session_id}", response_model=BaseResponse[SessionDTO])

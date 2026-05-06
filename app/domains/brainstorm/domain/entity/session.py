@@ -18,3 +18,4 @@ class Session:
     error_message: str | None
     created_at: datetime
     expires_at: datetime
+    user_id: str | None = None
