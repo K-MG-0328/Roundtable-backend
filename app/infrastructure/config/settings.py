@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     # Brainstorm
     brainstorm_session_ttl_hours: int = 24
 
+    # Kakao OAuth
+    kakao_rest_api_key: str = ""
+    kakao_client_secret: Optional[str] = None
+    kakao_redirect_uri: str = "http://localhost:8004/api/v1/auth/kakao/callback"
+
     model_config = {
         "env_file": ".env",
         "env_file_encoding": "utf-8",

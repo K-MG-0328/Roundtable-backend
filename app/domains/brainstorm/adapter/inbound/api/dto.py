@@ -63,3 +63,16 @@ class SessionDTO(BaseModel):
     created_at: datetime
     expires_at: datetime
     responses: list[RoleResponseDTO]
+
+
+class SessionSummaryDTO(BaseModel):
+    id: str
+    question: str
+    status: str
+    created_at: datetime
+    synthesis_present: bool
+
+
+class SessionListResponse(BaseModel):
+    items: list[SessionSummaryDTO]
+    next_cursor: str | None = None

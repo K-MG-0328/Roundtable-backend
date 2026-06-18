@@ -21,6 +21,7 @@ def to_entity(orm: SessionORM) -> Session:
         error_message=orm.error_message,
         created_at=orm.created_at,
         expires_at=orm.expires_at,
+        user_id=str(orm.user_id) if orm.user_id is not None else None,
     )
 
 
@@ -34,6 +35,7 @@ def to_orm(entity: Session) -> SessionORM:
         error_message=entity.error_message,
         created_at=entity.created_at,
         expires_at=entity.expires_at,
+        user_id=UUID(entity.user_id) if entity.user_id is not None else None,
     )
     if entity.id is not None:
         orm.id = UUID(entity.id)

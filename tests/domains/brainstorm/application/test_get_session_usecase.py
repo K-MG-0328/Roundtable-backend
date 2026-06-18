@@ -28,6 +28,11 @@ class InMemorySessionRepo(SessionRepositoryPort):
     async def update(self, session: Session) -> Session:
         return session
 
+    async def list_by_user(
+        self, user_id: str, limit: int, cursor: str | None
+    ) -> tuple[list[Session], str | None]:
+        return [], None
+
 
 class InMemoryResponseRepo(RoleResponseRepositoryPort):
     def __init__(self, responses: list[RoleResponse]) -> None:

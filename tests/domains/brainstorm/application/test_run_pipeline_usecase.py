@@ -85,6 +85,11 @@ class InMemorySessionRepo(SessionRepositoryPort):
         self.update_calls.append((session.status, session.current_stage))
         return session
 
+    async def list_by_user(
+        self, user_id: str, limit: int, cursor: str | None
+    ) -> tuple[list[Session], str | None]:
+        return [], None
+
 
 class InMemoryResponseRepo(RoleResponseRepositoryPort):
     def __init__(self) -> None:
